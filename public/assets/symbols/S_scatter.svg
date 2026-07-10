@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#2B1A55"/><stop offset="1" stop-color="#1E0F3D"/>
+</linearGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="6" result="b"/>
+<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<filter id="softglow" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="3" result="b"/>
+<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+
+</defs>
+<rect x="6" y="6" width="228" height="228" rx="28" fill="url(#bg)"/>
+<rect x="6" y="6" width="228" height="228" rx="28" fill="none" stroke="#FFB7D5" stroke-opacity="0.35" stroke-width="10" filter="url(#glow)"/>
+<rect x="6" y="6" width="228" height="228" rx="28" fill="none" stroke="#FFB7D5" stroke-width="3"/>
+
+<g filter="url(#softglow)">
+<path d="M120 158 L60 78 Q88 56 120 56 Q152 56 180 78 Z" fill="#FFB7D5" stroke="#FF3D8A" stroke-width="3"/>
+<path d="M120 158 L78 70 M120 158 L120 56 M120 158 L162 70" stroke="#FF3D8A" stroke-width="2.5" opacity="0.7"/>
+<circle cx="98" cy="92" r="7" fill="#FF3D8A"/>
+<circle cx="106" cy="83" r="7" fill="#FF3D8A"/>
+<circle cx="112" cy="93" r="7" fill="#FF3D8A"/>
+<circle cx="102" cy="99" r="7" fill="#FF3D8A"/>
+<circle cx="93" cy="83" r="7" fill="#FF3D8A"/>
+<circle cx="102" cy="91" r="3.4" fill="#FFC94D"/>
+<rect x="115" y="156" width="10" height="26" rx="5" fill="#FFC94D"/>
+</g>
+<text x="120" y="214" font-family="Arial Black, Arial, sans-serif" font-size="24" font-weight="900" letter-spacing="4" text-anchor="middle" fill="#FFB7D5" filter="url(#softglow)">SCATTER</text>
+
+</svg>

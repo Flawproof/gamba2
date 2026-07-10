@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Hearts — Demo</title>
+<style>
+:root {
+  --midnight: #14082B; --panel: #1E0F3D; --panel-hi: #2B1A55;
+  --pink: #FF3D8A; --cyan: #35E6FF; --gold: #FFC94D; --sakura: #FFB7D5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(1200px 700px at 50% -10%, #2B1A55 0%, var(--midnight) 60%);
+  color: white; font-family: Arial, sans-serif; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; padding: 12px;
+  overflow-x: hidden; user-select: none;
+}
+body.fsmode { background: radial-gradient(1200px 700px at 50% -10%, #4A1638 0%, #1E0518 60%); }
+.logo { width: min(360px, 70vw); margin: 4px 0 8px; filter: drop-shadow(0 0 18px rgba(255,61,138,.45)); }
+#stage { position: relative; width: min(680px, 96vw); }
+#board {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  background: rgba(20,8,43,.7); border: 2px solid var(--pink);
+  border-radius: 18px; padding: 12px;
+  box-shadow: 0 0 30px rgba(255,61,138,.25), inset 0 0 40px rgba(53,230,255,.06);
+}
+.reel { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 1 / 3.06; background: #120726; }
+.reel.anticipate { box-shadow: 0 0 0 3px var(--sakura), 0 0 22px var(--sakura); }
+.strip { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2%;
+  transform: translateY(0); }
+.strip.spinning { animation: scroll .18s linear infinite; filter: blur(1.5px); }
+@keyframes scroll { from { transform: translateY(-67%); } to { transform: translateY(0%); } }
+.cell { position: relative; width: 100%; aspect-ratio: 1; flex: none; }
+.cell img { width: 100%; height: 100%; display: block; }
+.cell.dim { opacity: .4; }
+.cell.hit { animation: pop .5s ease; z-index: 2; }
+@keyframes pop { 0% { transform: scale(1);} 40% { transform: scale(1.14);} 100% { transform: scale(1);} }
+.mult-badge {
+  position: absolute; right: 4%; bottom: 4%; background: var(--gold); color: #3A2400;
+  font-weight: 900; font-size: clamp(10px, 2vw, 15px); padding: 2px 7px; border-radius: 10px;
+  box-shadow: 0 0 10px var(--gold);
+}
+#winbar { height: 34px; margin-top: 8px; text-align: center; font-size: 22px; font-weight: 900;
+  color: var(--gold); text-shadow: 0 0 14px rgba(255,201,77,.7); letter-spacing: 1px; }
+#fsbar { display: none; margin-top: 6px; text-align: center; font-weight: 900; color: var(--sakura);
+  font-size: 17px; letter-spacing: 2px; text-shadow: 0 0 12px var(--sakura); }
+#controls {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 12px; flex-wrap: wrap; width: min(680px, 96vw);
+}
+.pill {
+  background: var(--panel-hi); border: 2px solid var(--cyan); border-radius: 14px;
+  padding: 8px 14px; text-align: center; min-width: 108px;
+}
+.pill .lbl { font-size: 10px; letter-spacing: 2px; color: var(--cyan); opacity: .9; }
+.pill .val { font-size: 19px; font-weight: 900; margin-top: 2px; }
+button {
+  cursor: pointer; border: none; border-radius: 14px; font-weight: 900;
+  font-family: inherit; letter-spacing: 1px; color: white; transition: transform .08s, filter .15s;
+}
+button:active { transform: scale(.96); }
+button:disabled { filter: grayscale(.7) brightness(.6); cursor: default; }
+#spin {
+  background: linear-gradient(135deg, var(--pink), #C4256B); font-size: 22px;
+  padding: 18px 34px; box-shadow: 0 0 22px rgba(255,61,138,.55);
+}
+.betbtn { background: var(--panel-hi); border: 2px solid var(--cyan); font-size: 20px; width: 42px; height: 42px; }
+#buy {
+  background: linear-gradient(135deg, #8A5A00, #5E3D00); border: 2px solid var(--gold);
+  color: var(--gold); font-size: 13px; padding: 10px 14px; line-height: 1.25;
+}
+#overlay {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(10,4,22,.82); z-index: 10; flex-direction: column; gap: 10px; text-align: center;
+}
+#overlay .big {
+  font-size: clamp(38px, 9vw, 74px); font-weight: 900; letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 24px rgba(255,61,138,.8)); animation: slam .45s ease;
+}
+@keyframes slam { 0% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+#overlay .amt { font-size: clamp(26px, 6vw, 46px); font-weight: 900; color: var(--gold);
+  text-shadow: 0 0 18px var(--gold); }
+#overlay .sub { color: var(--sakura); font-weight: 700; letter-spacing: 2px; }
+.petal { position: fixed; top: -30px; z-index: 5; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(300deg); } }
+#disclaimer { margin-top: 14px; font-size: 11px; opacity: .55; text-align: center; max-width: 560px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<img class="logo" src="/assets/symbols/logo.svg" alt="Neon Hearts">
+<div id="stage"><div id="board"></div></div>
+<div id="winbar"></div>
+<div id="fsbar"></div>
+<div id="controls">
+  <div class="pill"><div class="lbl">BALANCE</div><div class="val" id="balance">1000.00</div></div>
+  <button class="betbtn" id="betdown">−</button>
+  <div class="pill"><div class="lbl">BET</div><div class="val" id="bet">1.00</div></div>
+  <button class="betbtn" id="betup">+</button>
+  <button id="spin">SPIN</button>
+  <button id="buy">BUY BONUS<br>100x</button>
+</div>
+<div id="overlay"><div class="big" id="ovtitle"></div><div class="amt" id="ovamt"></div><div class="sub" id="ovsub">TAP TO CONTINUE</div></div>
+<div id="disclaimer">Demo build with play-money credits only. No real wagering. Game math mirrors the Neon Hearts Stake Engine module (96.7% RTP target, 5,000x cap) but this demo is for preview and testing.</div>
+
+<script>
+const SYM = {
+  W: "W_wild", S: "S_scatter", H1: "H1_akari", H2: "H2_yuki", H3: "H3_rei",
+  H4: "H4_hana", L1: "L1_royal_A", L2: "L2_royal_K", L3: "L3_royal_Q",
+  L4: "L4_royal_J", L5: "L5_royal_10",
+};
+const POOL = ["H1","H2","H3","H4","L1","L2","L3","L4","L5","W","S"];
+const BETS = [0.2, 0.5, 1, 2, 5, 10, 20, 50];
+let betIdx = 2, balance = 1000, busy = false, inFS = false;
+
+const board = document.getElementById("board");
+const balEl = document.getElementById("balance");
+const betEl = document.getElementById("bet");
+const winbar = document.getElementById("winbar");
+const fsbar = document.getElementById("fsbar");
+const overlay = document.getElementById("overlay");
+const spinBtn = document.getElementById("spin");
+const buyBtn = document.getElementById("buy");
+
+const reels = [];
+for (let r = 0; r < 5; r++) {
+  const reel = document.createElement("div");
+  reel.className = "reel";
+  const strip = document.createElement("div");
+  strip.className = "strip";
+  reel.appendChild(strip);
+  board.appendChild(reel);
+  reels.push({ reel, strip });
+  fillStrip(strip, randomCol(9));
+}
+
+function randomCol(n) {
+  return Array.from({ length: n }, () => ({ sym: POOL[Math.floor(Math.random() * POOL.length)], mult: 1 }));
+}
+function fillStrip(strip, cells) {
+  strip.innerHTML = "";
+  for (const c of cells) {
+    const d = document.createElement("div");
+    d.className = "cell";
+    d.innerHTML = `<img src="/assets/symbols/${SYM[c.sym]}.svg" alt="${c.sym}">` +
+      (c.mult > 1 ? `<span class="mult-badge">x${c.mult}</span>` : "");
+    strip.appendChild(d);
+  }
+}
+function fmt(n) { return n.toFixed(2); }
+function setBalance(n) { balance = Math.round(n * 100) / 100; balEl.textContent = fmt(balance); }
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function animateSpin(finalBoard, anticipateFrom) {
+  for (const { strip } of reels) {
+    fillStrip(strip, randomCol(9));
+    strip.classList.add("spinning");
+  }
+  await sleep(450);
+  for (let r = 0; r < 5; r++) {
+    if (anticipateFrom !== null && r >= anticipateFrom) {
+      reels[r].reel.classList.add("anticipate");
+      await sleep(650);
+    } else {
+      await sleep(170);
+    }
+    reels[r].strip.classList.remove("spinning");
+    fillStrip(reels[r].strip, finalBoard[r]);
+    reels[r].reel.classList.remove("anticipate");
+  }
+}
+
+function cellsOf(r) { return reels[r].strip.children; }
+function clearMarks() {
+  for (let r = 0; r < 5; r++)
+    for (const c of cellsOf(r)) c.classList.remove("dim", "hit");
+}
+async function showWins(spin, bet) {
+  if (!spin.wins.length) return;
+  const hitSet = new Set();
+  spin.wins.forEach((w) => w.positions.forEach(([r, row]) => hitSet.add(r + "-" + row)));
+  for (let r = 0; r < 5; r++)
+    Array.from(cellsOf(r)).forEach((c, row) => {
+      if (hitSet.has(r + "-" + row)) c.classList.add("hit");
+      else c.classList.add("dim");
+    });
+  await countUp(spin.win);
+  await sleep(650);
+  clearMarks();
+}
+function countUp(amount) {
+  return new Promise((res) => {
+    const t0 = performance.now(), dur = Math.min(1200, 350 + amount * 8);
+    function step(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      winbar.textContent = "WIN " + fmt(amount * p);
+      if (p < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+function petals(n) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("div");
+    p.className = "petal";
+    p.textContent = Math.random() < 0.5 ? "🌸" : "💗";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.fontSize = 14 + Math.random() * 18 + "px";
+    p.style.animationDuration = 2.4 + Math.random() * 2.4 + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 5200);
+  }
+}
+function overlayShow(title, amt, waitTap) {
+  return new Promise((res) => {
+    document.getElementById("ovtitle").textContent = title;
+    document.getElementById("ovamt").textContent = amt;
+    overlay.style.display = "flex";
+    const done = () => { overlay.style.display = "none"; overlay.onclick = null; res(); };
+    if (waitTap) overlay.onclick = done; else setTimeout(done, 1900);
+  });
+}
+function tierTitle(mult) {
+  if (mult >= 5000) return "MAX WIN";
+  if (mult >= 500) return "MEGA WIN";
+  if (mult >= 100) return "BIG WIN";
+  return null;
+}
+
+async function play(buyBonus) {
+  if (busy) return;
+  const bet = BETS[betIdx];
+  const cost = buyBonus ? bet * 100 : bet;
+  if (balance < cost) { winbar.textContent = "NOT ENOUGH CREDITS"; return; }
+  busy = true; spinBtn.disabled = true; buyBtn.disabled = true;
+  winbar.textContent = "";
+  setBalance(balance - cost);
+
+  const res = await fetch("/api/spin", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bet, buyBonus }),
+  });
+  const round = await res.json();
+
+  for (const ev of round.events) {
+    if (ev.type === "baseSpin") {
+      const anticipate = ev.scatters.filter(([r]) => r < 3).length >= 2 && ev.scatters.length >= 2 ? 3 : null;
+      await animateSpin(ev.board, anticipate);
+      await showWins(ev, bet);
+    } else if (ev.type === "freeSpinTrigger") {
+      petals(36);
+      await overlayShow("FREE SPINS", ev.spins + " SPINS", true);
+      inFS = true; document.body.classList.add("fsmode");
+      fsbar.style.display = "block";
+    } else if (ev.type === "freeSpin") {
+      fsbar.textContent = `FREE SPIN ${ev.index} / ${ev.total}`;
+      await animateSpin(ev.board, null);
+      if (ev.extra) { petals(16); fsbar.textContent += `  •  +${ev.extra} SPINS`; }
+      await showWins(ev, bet);
+      await sleep(150);
+    } else if (ev.type === "winCap") {
+      petals(60);
+    }
+  }
+
+  if (inFS) {
+    inFS = false; document.body.classList.remove("fsmode");
+    fsbar.style.display = "none";
+    await overlayShow("FEATURE COMPLETE", "TOTAL " + fmt(round.totalWin), true);
+  }
+
+  const mult = round.totalWin / bet;
+  const title = tierTitle(mult);
+  if (title) { petals(50); await overlayShow(title, fmt(round.totalWin), true); }
+
+  if (round.totalWin > 0) {
+    winbar.textContent = "WIN " + fmt(round.totalWin);
+    setBalance(balance + round.totalWin);
+  }
+  if (balance < BETS[0]) { setBalance(1000); winbar.textContent = "CREDITS REFILLED — DEMO"; }
+  busy = false; spinBtn.disabled = false; buyBtn.disabled = false;
+}
+
+spinBtn.onclick = () => play(false);
+buyBtn.onclick = () => play(true);
+document.getElementById("betup").onclick = () => { if (!busy) { betIdx = Math.min(BETS.length - 1, betIdx + 1); betEl.textContent = fmt(BETS[betIdx]); } };
+document.getElementById("betdown").onclick = () => { if (!busy) { betIdx = Math.max(0, betIdx - 1); betEl.textContent = fmt(BETS[betIdx]); } };
+document.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); play(false); } });
+</script>
+</body>
+</html>
